@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedTech Early Signals &amp; Data Confidence Workbench — Interactive Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-blue-100 selection:text-blue-900">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-700 text-white shadow-sm">
+          <i data-lucide="radar" class="h-5 w-5"></i>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
+              MedTech Early Signals &amp; Data Confidence Workbench
+            </h1>
+            <span class="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-800">
+              Commercial AI Prototype
+            </span>
+          </div>
+          <p class="text-xs text-slate-500">
+            Physician Activity Signals, Dataset Empathy Guardrails &amp; Territory Triage &middot; By Rita Louro Carvalho
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnSimulateSignal" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 transition hover:bg-blue-100">
+          <i data-lucide="sparkles" class="h-3.5 w-3.5"></i>
+          Simulate Early Signal
+        </button>
+        <button id="btnOpenBrief" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800">
+          <i data-lucide="file-text" class="h-3.5 w-3.5"></i>
+          PM Brief &amp; Data Guardrails
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+    <!-- KPI Strip -->
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Territory Signal KPIs">
+      <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Visible Early Signals</span>
+          <i data-lucide="activity" class="h-4 w-4 text-blue-700"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiVisible" class="font-mono text-2xl font-bold text-slate-900">0</span>
+          <span id="kpiHighConf" class="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-800">0 high conf</span>
+        </div>
+        <p class="mt-1 text-xs text-slate-500">Above active data-confidence floor</p>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Est. Territory Opportunity</span>
+          <i data-lucide="trending-up" class="h-4 w-4 text-emerald-600"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiPipeline" class="font-mono text-2xl font-bold text-emerald-700">$0</span>
+          <span class="text-xs text-slate-500">quarterly est.</span>
+        </div>
+        <p class="mt-1 text-xs text-slate-500">Across high-confidence physician shifts</p>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Noise Suppressed</span>
+          <i data-lucide="shield-alert" class="h-4 w-4 text-amber-600"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiSuppressed" class="font-mono text-2xl font-bold text-amber-700">0</span>
+          <span class="text-xs text-slate-500">filtered or dismissed</span>
+        </div>
+        <p class="mt-1 text-xs text-slate-500">Protects rep trust from claims-lag artifacts</p>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Rep Action Rate</span>
+          <i data-lucide="check-circle-2" class="h-4 w-4 text-blue-700"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiActionRate" class="font-mono text-2xl font-bold text-slate-900">0%</span>
+          <span id="kpiActionFraction" class="font-mono text-xs text-slate-500">0/0 actioned</span>
+        </div>
+        <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+          <div id="kpiActionBar" class="h-full rounded-full bg-blue-700 transition-all duration-300" style="width: 0%;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Signal-to-Noise & Filter Controls -->
+    <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3.5">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div id="filterTabs" class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filter signals by type">
+          <button type="button" data-filter="all" class="filter-tab rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition">All Signals</button>
+          <button type="button" data-filter="spike" class="filter-tab rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200 transition">Procedure Spike</button>
+          <button type="button" data-filter="site" class="filter-tab rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200 transition">Site-of-Care Shift</button>
+          <button type="button" data-filter="referral" class="filter-tab rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200 transition">Referral Shift</button>
+          <button type="button" data-filter="actioned" class="filter-tab rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200 transition">In Action Plan</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative flex-1 sm:w-52 sm:flex-none">
+            <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-2 h-4 w-4 text-slate-400"></i>
+            <input id="searchInput" type="text" placeholder="Search physician, site, CPT..." class="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none" />
+          </div>
+          <select id="specialtySelect" aria-label="Filter by specialty" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 focus:border-blue-600 focus:outline-none">
+            <option value="all">All Specialties</option>
+            <option value="Orthopedics">Orthopedics</option>
+            <option value="Cardiology">Cardiology</option>
+            <option value="Electrophysiology">Electrophysiology</option>
+            <option value="Spine & Robotics">Spine &amp; Robotics</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Confidence Floor Slider -->
+      <div class="flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-center gap-2 text-xs">
+          <i data-lucide="sliders-horizontal" class="h-4 w-4 text-blue-700"></i>
+          <span class="font-semibold text-slate-800">Minimum Data-Confidence Floor:</span>
+          <span id="confFloorLabel" class="rounded bg-blue-50 px-2 py-0.5 font-mono text-xs font-bold text-blue-800">75%</span>
+          <span class="hidden text-slate-500 md:inline">(Slide higher to suppress noisy claims-lag signals before reps see them)</span>
+        </div>
+        <div class="flex items-center gap-2 sm:w-64">
+          <span class="font-mono text-[11px] text-slate-400">60%</span>
+          <input id="confSlider" type="range" min="60" max="95" value="75" class="w-full accent-blue-700 cursor-pointer" />
+          <span class="font-mono text-[11px] text-slate-400">95%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Split Workspace -->
+    <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Left: Signal Feed -->
+      <div class="lg:col-span-5 flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+          <h2 class="text-sm font-bold text-slate-900">Physician &amp; Site-of-Care Signals</h2>
+          <span id="feedCount" class="font-mono text-xs text-slate-500">0 signals</span>
+        </div>
+        <div id="signalList" class="divide-y divide-slate-100 max-h-[600px] overflow-y-auto scrollbar-thin">
+          <!-- Dynamic rows -->
+        </div>
+      </div>
+
+      <!-- Right: Explainability & Confidence Inspector -->
+      <div class="lg:col-span-7 flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="microscope" class="h-4 w-4 text-blue-700"></i>
+            <h2 class="text-sm font-bold text-slate-900">Signal Explainability &amp; Data Confidence</h2>
+          </div>
+          <span id="detailMeta" class="font-mono text-xs font-semibold text-slate-500">--</span>
+        </div>
+        <div id="detailPanel" class="flex-1 space-y-4 p-5 overflow-y-auto scrollbar-thin">
+          <!-- Dynamic inspector -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Feedback Loop / Model Signal Log -->
+    <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div class="mb-2.5 flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-900">Rep Feedback Loop &amp; Precision Log</h2>
+        <span class="font-mono text-xs text-slate-500">Captures accepted vs. dismissed signals to improve ranking precision</span>
+      </div>
+      <div id="feedbackLog" class="max-h-36 space-y-1.5 overflow-y-auto scrollbar-thin font-mono text-xs text-slate-700">
+        <!-- Dynamic entries -->
+      </div>
+    </section>
+  </main>
+
+  <!-- PM Brief Modal -->
+  <div id="briefModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="briefTitle">
+    <div class="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl scrollbar-thin">
+      <div class="flex items-start justify-between border-b border-slate-200 pb-3">
+        <div>
+          <h2 id="briefTitle" class="text-base font-bold text-slate-900">Product Brief: Dataset Empathy &amp; Signal Trust in MedTech AI</h2>
+          <p class="mt-0.5 text-xs text-slate-500">Authored by Rita Louro Carvalho &middot; PSPO I, BSc Computer Engineering, MSc Industrial Engineering</p>
+        </div>
+        <button id="btnCloseBrief" type="button" aria-label="Close brief" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-4 text-xs text-slate-700 leading-relaxed">
+        <div>
+          <h3 class="font-bold uppercase tracking-wider text-blue-800">1. Why Rep Trust Is the Real Bottleneck</h3>
+          <p class="mt-1">Commercial MedTech reps ignore AI recommendations after two false alarms caused by claims lag, stale hospital affiliations, or CPT coding anomalies. Surfacing a transparent <strong>Data Confidence Score</strong> (Claims Coverage, Affiliation Verification, and Recency) before a rep calls a surgeon turns AI insights from black-box guesses into trusted territory action plans.</p>
+        </div>
+        <div>
+          <h3 class="font-bold uppercase tracking-wider text-blue-800">2. Key Product Tradeoffs</h3>
+          <ul class="mt-1 list-disc space-y-1 pl-5">
+            <li><strong>Precision over volume:</strong> Defaulting to a 75% confidence floor intentionally suppresses noisy single-month anomalies so reps only see high-signal physician activity shifts.</li>
+            <li><strong>Closed-loop dismissal tags:</strong> Every rep dismissal captures a structured feedback event so Data Science can distinguish genuine market shifts from upstream claims-pipeline lag.</li>
+            <li><strong>Zero workflow friction:</strong> Actionable signals convert into a territory plan with a single click, keeping field teams focused on surgeon relationships rather than data archaeology.</li>
+          </ul>
+        </div>
+        <div class="rounded-lg border border-blue-200 bg-blue-50 p-3 text-blue-950">
+          <strong>Relevant Background:</strong> At <strong>Fidelidade (Multicare Health Insurance)</strong> I built internal and external healthcare provider systems mapping doctors, hospitals, clinics, clinical associations, and automated OCR exception states; at <strong>Leroy Merlin</strong> and <strong>MSC</strong> I modernized enterprise data governance and integrations across complex multi-site networks.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 right-5 z-50 translate-y-4 opacity-0 transition-all duration-300">
+    <div class="flex items-center gap-2 rounded-lg border border-blue-200 bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-xl">
+      <i data-lucide="check-circle-2" class="h-4 w-4 text-blue-400"></i>
+      <span id="toastText">Updated</span>
+    </div>
+  </div>
+
+  <script>
+    const INITIAL_SIGNALS = [
+      {
+        id: 'SIG-301',
+        physician: 'Dr. M. Alvarez, MD',
+        specialty: 'Orthopedics',
+        site: 'Baystate Outpatient Surgery Center (MA)',
+        type: 'site',
+        typeLabel: 'Site-of-Care Shift',
+        confidence: 94,
+        estValueK: 115,
+        status: 'open',
+        detectedAgo: '2h ago',
+        cpt: 'CPT 27447 · Total Knee Arthroplasty',
+        headline: 'Shifted 42% of primary knee cases from acute hospital to new ASC in Q4',
+        drivers: [
+          'Outpatient ASC claims volume jumped from 11 to 29 cases over the last 60 days',
+          'Verified new medical-staff affiliation at Baystate Outpatient Surgery Center',
+          'Peer surgeons at the same ASC recently adopted robotic-assisted instrumentation'
+        ],
+        dataHealth: { claimsCoverage: '96%', affiliation: 'Verified (Nov 2026)', recency: '14d lag (Fresh)' },
+        trendLabels: ['Q3 25', 'Q4 25', 'Q1 26', 'Q2 26', 'Q3 26', 'Q4 26'],
+        trendValues: [12, 14, 15, 18, 22, 34]
+      },
+      {
+        id: 'SIG-302',
+        physician: 'Dr. R. Subramanian, MD',
+        specialty: 'Electrophysiology',
+        site: 'New England Heart & Vascular Institute (MA)',
+        type: 'spike',
+        typeLabel: 'Procedure Spike',
+        confidence: 91,
+        estValueK: 145,
+        status: 'open',
+        detectedAgo: '5h ago',
+        cpt: 'CPT 93656 · Catheter Ablation (AFib)',
+        headline: '+36% surge in complex AFib ablations following lab expansion',
+        drivers: [
+          'Monthly ablation volume crossed top-decile threshold for Northeast region',
+          'Hospital added a 4th EP cath lab suite in October 2026',
+          'High cross-referral inflow from two newly affiliated cardiology clinics'
+        ],
+        dataHealth: { claimsCoverage: '93%', affiliation: 'Verified (Oct 2026)', recency: '18d lag (Fresh)' },
+        trendLabels: ['Q3 25', 'Q4 25', 'Q1 26', 'Q2 26', 'Q3 26', 'Q4 26'],
+        trendValues: [28, 30, 31, 35, 39, 53]
+      },
+      {
+        id: 'SIG-303',
+        physician: 'Dr. H. Lindholm, DO',
+        specialty: 'Spine & Robotics',
+        site: 'Beacon Spine & Neuro Center (RI)',
+        type: 'referral',
+        typeLabel: 'Referral Shift',
+        confidence: 86,
+        estValueK: 95,
+        status: 'open',
+        detectedAgo: '1d ago',
+        cpt: 'CPT 22633 · Lumbar Interbody Fusion',
+        headline: 'Inbound referrals from primary orthopedic group rose +54% QoQ',
+        drivers: [
+          'Shared-patient graph shows 3 regional sports-medicine physicians redirecting surgical consults',
+          'Prior incumbent surgeon at neighboring hospital retired in September 2026',
+          'High commercial payer mix aligned with minimally invasive implant tier'
+        ],
+        dataHealth: { claimsCoverage: '88%', affiliation: 'Verified (Nov 2026)', recency: '21d lag (Normal)' },
+        trendLabels: ['Q3 25', 'Q4 25', 'Q1 26', 'Q2 26', 'Q3 26', 'Q4 26'],
+        trendValues: [9, 10, 11, 12, 16, 24]
+      },
+      {
+        id: 'SIG-304',
+        physician: 'Dr. K. Okafor, MD',
+        specialty: 'Cardiology',
+        site: 'MetroWest Medical Center (MA)',
+        type: 'spike',
+        typeLabel: 'Procedure Spike',
+        confidence: 68,
+        estValueK: 70,
+        status: 'open',
+        detectedAgo: '1d ago',
+        cpt: 'CPT 33361 · Transcatheter Valve (TAVR)',
+        headline: 'Apparent +29% TAVR spike — flagged for payer-batch coding lag',
+        drivers: [
+          'Single commercial payer submitted a 45-day delayed claim batch last week',
+          'Hospital purchasing data shows no corresponding device order increase yet',
+          'Recommended action: hold rep outreach until next claims refresh confirms trend'
+        ],
+        dataHealth: { claimsCoverage: '69%', affiliation: 'Verified (Aug 2026)', recency: '58d lag (Caution)' },
+        trendLabels: ['Q3 25', 'Q4 25', 'Q1 26', 'Q2 26', 'Q3 26', 'Q4 26'],
+        trendValues: [15, 16, 14, 15, 17, 22]
+      },
+      {
+        id: 'SIG-305',
+        physician: 'Dr. E. Kowalczyk, MD',
+        specialty: 'Orthopedics',
+        site: 'Harborview Joint Institute (MA)',
+        type: 'site',
+        typeLabel: 'Site-of-Care Shift',
+        confidence: 92,
+        estValueK: 105,
+        status: 'actioned',
+        detectedAgo: '2d ago',
+        cpt: 'CPT 27130 · Total Hip Arthroplasty',
+        headline: 'Added secondary operating privileges at regional outpatient joint center',
+        drivers: [
+          'First 14 outpatient hip claims recorded at Harborview ASC',
+          'Rep scheduled product evaluation with ASC materials manager for Dec 5'
+        ],
+        dataHealth: { claimsCoverage: '95%', affiliation: 'Verified (Nov 2026)', recency: '12d lag (Fresh)' },
+        trendLabels: ['Q3 25', 'Q4 25', 'Q1 26', 'Q2 26', 'Q3 26', 'Q4 26'],
+        trendValues: [19, 20, 21, 24, 27, 36]
+      }
+    ];
+
+    const SIM_SIGNALS = [
+      {
+        physician: 'Dr. C. Takahashi, MD',
+        specialty: 'Spine & Robotics',
+        site: 'Charles River Surgical Associates (MA)',
+        type: 'spike',
+        typeLabel: 'Procedure Spike',
+        confidence: 90,
+        estValueK: 130,
+        cpt: 'CPT 22842 · Posterior Segmental Instrumentation',
+        headline: '+41% increase in cervical and lumbar robotic cases over 45 days',
+        drivers: [
+          'New surgical navigation suite went live in late October 2026',
+          'Two fellowship-trained partners joined the practice in Q3',
+          'Strong alignment with current territory account coverage'
+        ],
+        dataHealth: { claimsCoverage: '92%', affiliation: 'Verified (Nov 2026)', recency: '15d lag (Fresh)' },
+        trendLabels: ['Q3 25', 'Q4 25', 'Q1 26', 'Q2 26', 'Q3 26', 'Q4 26'],
+        trendValues: [14, 15, 16, 19, 24, 34]
+      },
+      {
+        physician: 'Dr. T. Gallagher, MD',
+        specialty: 'Cardiology',
+        site: 'South Shore Heart Center (MA)',
+        type: 'referral',
+        typeLabel: 'Referral Shift',
+        confidence: 71,
+        estValueK: 60,
+        cpt: 'CPT 93458 · Left Heart Catheterization',
+        headline: 'Moderate referral shift detected — partial regional claims coverage',
+        drivers: [
+          'Early signal from 1 payer feed; secondary hospital network claims pending',
+          'Lower confidence floor required to view; verify with regional account exec'
+        ],
+        dataHealth: { claimsCoverage: '72%', affiliation: 'Pending Refresh', recency: '44d lag (Caution)' },
+        trendLabels: ['Q3 25', 'Q4 25', 'Q1 26', 'Q2 26', 'Q3 26', 'Q4 26'],
+        trendValues: [22, 21, 23, 22, 25, 29]
+      }
+    ];
+
+    const state = {
+      signals: JSON.parse(JSON.stringify(INITIAL_SIGNALS)),
+      selectedId: 'SIG-301',
+      filter: 'all',
+      specialty: 'all',
+      search: '',
+      confFloor: 75,
+      simCounter: 0,
+      log: [
+        { time: '14:18:02', text: 'ACTIONED (SIG-305): Added Dr. E. Kowalczyk (92% conf) to Northeast Q4 Territory Plan.' },
+        { time: '13:50:19', text: 'NOISE GUARDRAIL: Suppressed SIG-304 (68% conf) below default 75% floor due to 58d claims lag.' }
+      ]
+    };
+
+    let trendChart = null;
+    let toastTimer = null;
+
+    function nowStr() {
+      return new Date().toTimeString().slice(0, 8);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-4');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-4');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 3000);
+    }
+
+    function getVisibleSignals() {
+      return state.signals.filter((s) => {
+        if (s.status === 'dismissed') return false;
+        if (s.confidence < state.confFloor) return false;
+        if (state.filter === 'actioned') {
+          if (s.status !== 'actioned') return false;
+        } else if (state.filter !== 'all') {
+          if (s.type !== state.filter) return false;
+        }
+        if (state.specialty !== 'all' && s.specialty !== state.specialty) return false;
+        if (state.search.trim()) {
+          const q = state.search.toLowerCase();
+          const hay = `${s.id} ${s.physician} ${s.site} ${s.specialty} ${s.cpt} ${s.headline}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderKpis() {
+      const activePool = state.signals.filter((s) => s.status !== 'dismissed' && s.confidence >= state.confFloor);
+      const highConf = activePool.filter((s) => s.confidence >= 85).length;
+      const pipelineK = activePool.reduce((sum, s) => sum + s.estValueK, 0);
+      const suppressed = state.signals.filter((s) => s.status === 'dismissed' || s.confidence < state.confFloor).length;
+      const actioned = activePool.filter((s) => s.status === 'actioned').length;
+      const pct = activePool.length ? Math.round((actioned / activePool.length) * 100) : 0;
+
+      document.getElementById('kpiVisible').textContent = activePool.length;
+      document.getElementById('kpiHighConf').textContent = `${highConf} high conf`;
+      document.getElementById('kpiPipeline').textContent = `$${pipelineK}K`;
+      document.getElementById('kpiSuppressed').textContent = suppressed;
+      document.getElementById('kpiActionRate').textContent = `${pct}%`;
+      document.getElementById('kpiActionFraction').textContent = `${actioned}/${activePool.length} actioned`;
+      document.getElementById('kpiActionBar').style.width = `${pct}%`;
+      document.getElementById('confFloorLabel').textContent = `${state.confFloor}%`;
+    }
+
+    function confBadge(conf) {
+      if (conf >= 85) {
+        return `<span class="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-800">${conf}% CONF</span>`;
+      }
+      if (conf >= 75) {
+        return `<span class="rounded bg-blue-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-blue-800">${conf}% CONF</span>`;
+      }
+      return `<span class="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-800">${conf}% CAUTION</span>`;
+    }
+
+    function renderList() {
+      const list = document.getElementById('signalList');
+      const items = getVisibleSignals();
+      document.getElementById('feedCount').textContent = `${items.length} signal${items.length === 1 ? '' : 's'}`;
+
+      if (!items.length) {
+        list.innerHTML = '<div class="p-8 text-center text-xs text-slate-500">No signals match your current filters or confidence floor. Lower the slider or simulate a new signal.</div>';
+        return;
+      }
+
+      if (!items.some((x) => x.id === state.selectedId)) {
+        state.selectedId = items[0].id;
+      }
+
+      list.innerHTML = items.map((s) => {
+        const selected = s.id === state.selectedId;
+        return `
+          <button type="button" data-sig-id="${s.id}" class="w-full text-left px-4 py-3.5 transition ${selected ? 'bg-blue-50/70 border-l-4 border-l-blue-700' : 'hover:bg-slate-50 border-l-4 border-l-transparent'}">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold text-slate-900">${s.physician}</span>
+                ${confBadge(s.confidence)}
+                ${s.status === 'actioned' ? '<span class="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">ACTIONED</span>' : ''}
+              </div>
+              <span class="font-mono text-xs font-semibold text-emerald-700">$${s.estValueK}K</span>
+            </div>
+            <div class="mt-1 text-xs font-medium text-slate-700">${s.headline}</div>
+            <div class="mt-1.5 flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500">
+              <span>${s.specialty} &middot; ${s.typeLabel}</span>
+              <span class="font-mono text-slate-400">${s.detectedAgo}</span>
+            </div>
+          </button>`;
+      }).join('');
+
+      list.querySelectorAll('[data-sig-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedId = btn.getAttribute('data-sig-id');
+          renderList();
+          renderDetail();
+        });
+      });
+    }
+
+    function renderDetail() {
+      const visible = getVisibleSignals();
+      const s = visible.find((x) => x.id === state.selectedId);
+      const panel = document.getElementById('detailPanel');
+      const meta = document.getElementById('detailMeta');
+
+      if (!s) {
+        meta.textContent = '--';
+        panel.innerHTML = '<p class="text-xs text-slate-500">Select an Early Signal to inspect its procedure trend and data confidence.</p>';
+        if (trendChart) {
+          trendChart.destroy();
+          trendChart = null;
+        }
+        return;
+      }
+
+      meta.textContent = `${s.id} · ${s.specialty}`;
+      const isCaution = s.confidence < 75;
+
+      panel.innerHTML = `
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-base font-bold text-slate-900">${s.physician}</h3>
+              ${confBadge(s.confidence)}
+            </div>
+            <p class="mt-0.5 text-xs text-slate-500">${s.site} &middot; ${s.cpt}</p>
+          </div>
+          <span class="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-xs font-bold text-emerald-800">Est. $${s.estValueK}K / Qtr</span>
+        </div>
+
+        ${isCaution ? `
+          <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+            <strong>Data Quality Caution (${s.confidence}%):</strong> Elevated claims lag detected. Recommend verifying with account intelligence before launching direct surgeon outreach.
+          </div>` : ''}
+
+        <!-- Data Health Strip -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Claims Coverage</div>
+            <div class="mt-0.5 font-mono text-xs font-bold text-slate-900">${s.dataHealth.claimsCoverage}</div>
+          </div>
+          <div class="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">NPI Affiliation</div>
+            <div class="mt-0.5 font-mono text-xs font-bold text-slate-900">${s.dataHealth.affiliation}</div>
+          </div>
+          <div class="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Data Recency</div>
+            <div class="mt-0.5 font-mono text-xs font-bold ${isCaution ? 'text-amber-700' : 'text-emerald-700'}">${s.dataHealth.recency}</div>
+          </div>
+        </div>
+
+        <!-- 6-Quarter Trend Chart -->
+        <div class="rounded-xl border border-slate-200 bg-white p-3.5">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Quarterly Procedure Volume Trend</span>
+            <span class="font-mono text-[11px] text-blue-700">${s.typeLabel}</span>
+          </div>
+          <div class="relative h-44">
+            <canvas id="signalTrendCanvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Explainability Drivers -->
+        <div>
+          <div class="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Why AcuityAI Surfaced This Signal</div>
+          <ul class="space-y-1.5 text-xs text-slate-700">
+            ${s.drivers.map((d) => `<li class="flex items-start gap-2"><span class="mt-1 h-1.5 w-1.5 rounded-full bg-blue-700 shrink-0"></span><span>${d}</span></li>`).join('')}
+          </ul>
+        </div>
+
+        <!-- Rep Actions -->
+        <div class="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3.5">
+          ${s.status === 'actioned'
+            ? `<span class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+                 <i data-lucide="check-circle-2" class="h-4 w-4"></i>
+                 Added to Territory Action Plan
+               </span>`
+            : `<button id="btnActionSignal" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-blue-800">
+                 <i data-lucide="plus-circle" class="h-4 w-4"></i>
+                 Add to Territory Action Plan
+               </button>
+               <button id="btnDismissSignal" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
+                 <i data-lucide="thumbs-down" class="h-3.5 w-3.5 text-amber-600"></i>
+                 Dismiss as Noise (Train Model)
+               </button>`
+          }
+        </div>
+      `;
+
+      if (window.lucide) lucide.createIcons();
+
+      // Render trend chart
+      const ctx = document.getElementById('signalTrendCanvas').getContext('2d');
+      if (trendChart) trendChart.destroy();
+      trendChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: s.trendLabels,
+          datasets: [{
+            label: 'Procedures / Quarter',
+            data: s.trendValues,
+            borderColor: isCaution ? '#D97706' : '#1D4ED8',
+            backgroundColor: isCaution ? 'rgba(217, 119, 6, 0.12)' : 'rgba(29, 78, 216, 0.12)',
+            borderWidth: 2.5,
+            pointRadius: 4,
+            pointBackgroundColor: isCaution ? '#D97706' : '#1D4ED8',
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { color: '#64748B', font: { family: 'JetBrains Mono', size: 11 } },
+              grid: { color: '#F1F5F9' }
+            },
+            x: {
+              ticks: { color: '#475569', font: { family: 'JetBrains Mono', size: 11 } },
+              grid: { display: false }
+            }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      const btnAct = document.getElementById('btnActionSignal');
+      if (btnAct) {
+        btnAct.addEventListener('click', () => {
+          s.status = 'actioned';
+          state.log.unshift({
+            time: nowStr(),
+            text: `ACTIONED (${s.id}): Added ${s.physician} (${s.confidence}% conf, $${s.estValueK}K est.) to Territory Action Plan.`
+          });
+          showToast(`${s.physician} added to Territory Action Plan`);
+          renderAll();
+        });
+      }
+
+      const btnDis = document.getElementById('btnDismissSignal');
+      if (btnDis) {
+        btnDis.addEventListener('click', () => {
+          s.status = 'dismissed';
+          state.log.unshift({
+            time: nowStr(),
+            text: `DISMISSED (${s.id}): Flagged ${s.physician} as noise (${s.confidence}% conf) for precision retraining.`
+          });
+          showToast(`Signal dismissed and logged for model feedback`);
+          renderAll();
+        });
+      }
+    }
+
+    function renderLog() {
+      const el = document.getElementById('feedbackLog');
+      el.innerHTML = state.log.map((l) => `
+        <div class="flex gap-3 rounded-lg border border-slate-100 bg-slate-50 px-3 py-1.5">
+          <span class="shrink-0 text-slate-400">${l.time}</span>
+          <span class="text-slate-700">${l.text}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderAll() {
+      renderKpis();
+      renderList();
+      renderDetail();
+      renderLog();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // Bindings
+    document.querySelectorAll('.filter-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        state.filter = tab.getAttribute('data-filter');
+        document.querySelectorAll('.filter-tab').forEach((t) => {
+          const active = t === tab;
+          t.className = active
+            ? 'filter-tab rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition'
+            : 'filter-tab rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200 transition';
+        });
+        renderList();
+        renderDetail();
+      });
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      state.search = e.target.value;
+      renderList();
+      renderDetail();
+    });
+
+    document.getElementById('specialtySelect').addEventListener('change', (e) => {
+      state.specialty = e.target.value;
+      renderList();
+      renderDetail();
+    });
+
+    document.getElementById('confSlider').addEventListener('input', (e) => {
+      state.confFloor = Number(e.target.value);
+      renderAll();
+    });
+
+    document.getElementById('btnSimulateSignal').addEventListener('click', () => {
+      const tpl = SIM_SIGNALS[state.simCounter % SIM_SIGNALS.length];
+      state.simCounter += 1;
+      const id = `SIG-${305 + state.simCounter}`;
+      const newSig = {
+        ...JSON.parse(JSON.stringify(tpl)),
+        id,
+        status: 'open',
+        detectedAgo: 'Just now'
+      };
+      state.signals.unshift(newSig);
+      if (newSig.confidence < state.confFloor) {
+        state.confFloor = Math.min(state.confFloor, newSig.confidence);
+        document.getElementById('confSlider').value = state.confFloor;
+      }
+      state.selectedId = id;
+      state.filter = 'all';
+      document.querySelectorAll('.filter-tab').forEach((t) => {
+        const active = t.getAttribute('data-filter') === 'all';
+        t.className = active
+          ? 'filter-tab rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition'
+          : 'filter-tab rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200 transition';
+      });
+      state.log.unshift({
+        time: nowStr(),
+        text: `NEW SIGNAL (${id}): Detected ${newSig.typeLabel} for ${newSig.physician} (${newSig.confidence}% confidence).`
+      });
+      showToast(`Simulated Early Signal for ${newSig.physician}`);
+      renderAll();
+    });
+
+    const modal = document.getElementById('briefModal');
+    const closeBrief = () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+    document.getElementById('btnOpenBrief').addEventListener('click', () => {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    });
+    document.getElementById('btnCloseBrief').addEventListener('click', closeBrief);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeBrief();
+    });
+
+    window.addEventListener('DOMContentLoaded', renderAll);
+  </script>
+</body>
+</html>
